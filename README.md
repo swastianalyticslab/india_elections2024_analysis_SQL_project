@@ -1,6 +1,9 @@
 # India Elections 2024 – SQL Data Analysis
 
-## Project Overview
+## 01. Analytical Objectives
+Analyze large-scale multi-table election results across 543 parliamentary constituencies, 36 states/UTs, and 42 winning/listed parties to evaluate seat distribution, party and alliance performance (NDA, I.N.D.I.A, and OTHER), vote-channel breakdowns (EVM vs. postal votes), top vote-getters, constituency-level winners/runners-up, and state-level dynamics such as Maharashtra.
+
+## 02.Project Overview
 
 This project analyzes the **India Elections 2024** dataset using **SQL** to answer election-related analytical questions at the constituency, state, party, and alliance levels.
 
@@ -17,7 +20,7 @@ The project focuses on transforming raw election data into meaningful insights u
 
 The analysis contains **16 business/election questions**, ranging from the total number of seats and alliance performance to candidate votes, constituency winners/runners-up, and state-level election statistics.
 
-## Key Questions Answered
+## 03.Key Questions Answered
 
 1. What are the total number of seats in the election?
 2. What is the total number of seats in each state?
@@ -36,7 +39,7 @@ The analysis contains **16 business/election questions**, ranging from the total
 15. Which candidate won and which candidate was the runner-up in each constituency of a selected state?
 16. For Maharashtra, what are the total seats, candidates, parties, total votes, EVM votes, and postal votes?
 
-## Dataset Description
+## 04.Dataset Description
 
 The project uses five CSV files.
 
@@ -52,7 +55,7 @@ The project uses five CSV files.
 
 The analysis identifies **543 total parliamentary seats** in the election.
 
-## Data Dictionary
+## 05.Data Dictionary
 
 ### 1. `constituencywise_details.csv`
 
@@ -109,312 +112,21 @@ The analysis identifies **543 total parliamentary seats** in the election.
 | `State ID` | State identifier |
 | `State` | State name |
 
-## Tools Used
+## 06.Tools Used
 
 | Tool | Purpose |
 |---|---|
-| **SQL Server / SQL** | Data analysis, aggregation, filtering and joins |
-| **SQL Server Management / Query Editor** | Writing and executing SQL queries |
+| **SQL (SQL Server / Query Editor)** | Multi-table joins, conditional aggregation, schema alteration/classification, CTEs, and window functions |
 | **CSV** | Source data format |
 
-## SQL Analysis and Queries Used
+## 07.Data Preparation
+- Structured and linked five relational tables using keys such as `Parliament_Constituency`, `Constituency_ID`, `Party_ID`, and `State_ID`
+- Standardized party alliance classification by adding a `party_alliance` column (`VARCHAR(50)`) to `partywise_results` and assigning parties into `NDA`, `I.N.D.I.A`, or `OTHER` (defaulting remaining records via `IS NULL` checks)
+- Computed candidate total votes (`EVM_Votes + Postal_Votes`) and checked distinct seat counts (`COUNT(DISTINCT ...)`) to avoid duplicate counting across joins
 
-### 1. Total Number of Seats
+## 08. Key Metrics
 
-The total number of parliamentary constituencies was calculated using `COUNT(DISTINCT ...)`.
-
-```sql
-SELECT
-    DISTINCT COUNT(Parliament_Constituency) AS Total_Seats
-FROM constituencywise_results;
-```
-
-**Result:** 543 seats.
-
-### 2. Total Seats in Each State
-
-The constituency results were joined with state-wise results and the state master table.
-
-```sql
-SELECT
-    s.State AS State_Name,
-    COUNT(cr.Parliament_Constituency) AS Total_Seats
-FROM constituencywise_results cr
-INNER JOIN statewise_results sr
-    ON cr.Parliament_Constituency = sr.Parliament_Constituency
-INNER JOIN states s
-    ON sr.State_ID = s.State_ID
-GROUP BY
-    s.State;
-```
-
-### 3. Total Seats Won by NDA
-
-A `CASE WHEN` statement was used to classify NDA parties and sum their seats.
-
-```sql
-SELECT
-    SUM(
-        CASE
-            WHEN Party IN (
-                'Bharatiya Janata Party - BJP',
-                'Telugu Desam - TDP',
-                'Janata Dal (United) - JD(U)',
-                'Shiv Sena - SHS',
-                'AJSU Party - AJSUP',
-                'Apna Dal (Soneylal) - ADAL',
-                'Asom Gana Parishad - AGP',
-                'Hindustani Awam Morcha (Secular) - HAMS',
-                'Janasena Party - JnP',
-                'Janata Dal (Secular) - JD(S)',
-                'Lok Janshakti Party(Ram Vilas) - LJPRV',
-                'Nationalist Congress Party - NCP',
-                'Rashtriya Lok Dal - RLD',
-                'Sikkim Krantikari Morcha - SKM'
-            )
-            THEN Won
-            ELSE 0
-        END
-    ) AS NDA_Total_Seats_Won
-FROM partywise_results;
-```
-
-**Result:** 292 seats.
-
-### 4. Seats Won by NDA Parties
-
-The NDA parties were filtered and ordered by seats won.
-
-```sql
-SELECT
-    Party AS Party_Name,
-    Won AS Seats_Won
-FROM partywise_results
-WHERE Party IN (
-    -- NDA party list
-)
-ORDER BY
-    Seats_Won DESC;
-```
-
-### 5. Total Seats Won by I.N.D.I.A Alliance
-
-A similar `CASE WHEN` approach was used for I.N.D.I.A alliance parties.
-
-**Result:** 234 seats.
-
-### 6. Seats Won by I.N.D.I.A Alliance Parties
-
-The alliance parties were filtered and ranked using:
-
-```sql
-ORDER BY Won DESC;
-```
-
-This identifies the parties contributing the highest number of seats to the alliance.
-
-### 7. Creating the Party Alliance Column
-
-A new column was added to classify each party into:
-
-- `NDA`
-- `I.N.D.I.A`
-- `OTHER`
-
-```sql
-ALTER TABLE partywise_results
-ADD party_alliance VARCHAR(50);
-```
-
-The alliance classification was then populated using `UPDATE` statements.
-
-### 8. Total Seats Won by Each Alliance
-
-```sql
-SELECT
-    party_alliance,
-    SUM(Won) AS seats_won
-FROM partywise_results
-GROUP BY
-    party_alliance;
-```
-
-**Result:**
-
-| Alliance | Seats Won |
-|---|---:|
-| I.N.D.I.A | 234 |
-| NDA | 292 |
-| OTHER | 17 |
-
-### 9. Alliance-wise Seat Breakdown
-
-The project further breaks down the seats within each alliance by filtering `party_alliance` and ordering parties by seats won.
-
-```sql
-SELECT
-    Party,
-    Won
-FROM partywise_results
-WHERE party_alliance = 'NDA'
-ORDER BY Won DESC;
-```
-
-The same approach was applied to `I.N.D.I.A`.
-
-### 10. Winning Candidate, Party, Votes and Victory Margin
-
-Multiple tables were joined to identify the winning candidate and party for a selected constituency.
-
-```sql
-SELECT
-    cr.Winning_Candidate,
-    pr.Party,
-    cr.Total_Votes,
-    cr.Margin,
-    s.State,
-    cr.Constituency_Name
-FROM constituencywise_results cr
-INNER JOIN partywise_results pr
-    ON cr.Party_ID = pr.Party_ID
-INNER JOIN statewise_results sr
-    ON cr.Parliament_Constituency = sr.Parliament_Constituency
-INNER JOIN states s
-    ON sr.State_ID = s.State_ID
-WHERE cr.Constituency_Name = 'BARAMATI';
-```
-
-### 11. EVM Votes vs Postal Votes
-
-Candidate-level voting data was joined with constituency results.
-
-```sql
-SELECT
-    cd.EVM_Votes,
-    cd.Postal_Votes,
-    cd.Total_Votes,
-    cd.Candidate,
-    cr.Constituency_Name
-FROM constituencywise_results cr
-JOIN constituencywise_details cd
-    ON cr.Constituency_ID = cd.Constituency_ID
-WHERE cr.Constituency_Name = 'AMETHI';
-```
-
-This provides a candidate-level comparison of EVM and postal votes.
-
-### 12. Highest-Performing Parties in a State
-
-Party and constituency results were joined to calculate seats won by parties in a selected state.
-
-The result can be ordered using:
-
-```sql
-ORDER BY Seats_Won DESC;
-```
-
-### 13. Alliance-wise Seats by State
-
-Conditional aggregation was used to calculate NDA, I.N.D.I.A and OTHER seats within each state.
-
-```sql
-SELECT
-    s.State AS State_Name,
-    SUM(CASE WHEN p.party_alliance = 'NDA' THEN 1 ELSE 0 END) AS NDA_Seats_Won,
-    SUM(CASE WHEN p.party_alliance = 'I.N.D.I.A' THEN 1 ELSE 0 END) AS INDIA_Seats_Won,
-    SUM(CASE WHEN p.party_alliance = 'OTHER' THEN 1 ELSE 0 END) AS OTHER_Seats_Won
-FROM constituencywise_results cr
-JOIN partywise_results p
-    ON cr.Party_ID = p.Party_ID
-JOIN statewise_results sr
-    ON cr.Parliament_Constituency = sr.Parliament_Constituency
-JOIN states s
-    ON sr.State_ID = s.State_ID
-GROUP BY
-    s.State
-ORDER BY
-    s.State;
-```
-
-### 14. Top 10 Candidates by EVM Votes
-
-```sql
-SELECT TOP 10
-    cr.Constituency_Name,
-    cr.Constituency_ID,
-    cd.Candidate,
-    cd.EVM_Votes
-FROM constituencywise_details cd
-JOIN constituencywise_results cr
-    ON cd.Constituency_ID = cr.Constituency_ID
-ORDER BY
-    cd.EVM_Votes DESC;
-```
-
-### 15. Winner and Runner-up Analysis
-
-```sql
-WITH RankedCandidates AS (
-    SELECT 
-        cd.Constituency_ID,
-        cd.Candidate,
-        cd.Party,
-        cd.EVM_Votes,
-        cd.Postal_Votes,
-        cd.EVM_Votes + cd.Postal_Votes AS Total_Votes,
-        ROW_NUMBER() OVER (PARTITION BY cd.Constituency_ID ORDER BY cd.EVM_Votes + cd.Postal_Votes DESC) AS VoteRank
-    FROM 
-        constituencywise_details cd
-    JOIN 
-        constituencywise_results cr ON cd.Constituency_ID = cr.Constituency_ID
-    JOIN 
-        statewise_results sr ON cr.Parliament_Constituency = sr.Parliament_Constituency
-    JOIN 
-        states s ON sr.State_ID = s.State_ID
-    WHERE 
-        s.State = 'Maharashtra'
-)
-
-SELECT 
-    cr.Constituency_Name,
-    MAX(CASE WHEN rc.VoteRank = 1 THEN rc.Candidate END) AS Winning_Candidate,
-    MAX(CASE WHEN rc.VoteRank = 2 THEN rc.Candidate END) AS Runnerup_Candidate
-FROM 
-    RankedCandidates rc
-JOIN 
-    constituencywise_results cr ON rc.Constituency_ID = cr.Constituency_ID
-GROUP BY 
-    cr.Constituency_Name
-ORDER BY 
-    cr.Constituency_Name;
-
-```
-
-### 16. Maharashtra Election Summary
-
-```sql
-SELECT 
-    COUNT(DISTINCT cr.Constituency_ID) AS Total_Seats,
-    COUNT(DISTINCT cd.Candidate) AS Total_Candidates,
-    COUNT(DISTINCT p.Party) AS Total_Parties,
-    SUM(cd.EVM_Votes + cd.Postal_Votes) AS Total_Votes,
-    SUM(cd.EVM_Votes) AS Total_EVM_Votes,
-    SUM(cd.Postal_Votes) AS Total_Postal_Votes
-FROM 
-    constituencywise_results cr
-JOIN 
-    constituencywise_details cd ON cr.Constituency_ID = cd.Constituency_ID
-JOIN 
-    statewise_results sr ON cr.Parliament_Constituency = sr.Parliament_Constituency
-JOIN 
-    states s ON sr.State_ID = s.State_ID
-JOIN 
-    partywise_results p ON cr.Party_ID = p.Party_ID
-WHERE 
-    s.State = 'Maharashtra';
-```
-
-| Metric | Result |
+| Key Metric | Result |
 |---|---:|
 | Total Seats | 48 |
 | Total Candidates | 1,114 |
@@ -423,7 +135,20 @@ WHERE
 | Total EVM Votes | 56,969,710 |
 | Total Postal Votes | 209,423 |
 
-## Key Insights
+## 09. Analysis Methodology
+- **Macro & State Seat Mapping:** Aggregated 543 total seats and joined constituency, statewise, and state master tables to map seat counts by state
+- **Alliance & Party Benchmarking:** Used `CASE WHEN` conditional sums and `GROUP BY` aggregations to compare seat totals and party rankings across NDA (292), I.N.D.I.A (234), and OTHER (17)
+- **Constituency & Vote-Channel Inspection:** Joined candidate details with constituency and state tables to inspect vote margins, EVM vs. postal ballot splits, and top EVM vote counts
+- **Ranking & State Deep-Dive:** Applied a CTE with `ROW_NUMBER() OVER (PARTITION BY Constituency_ID ORDER BY Total_Votes DESC)` to identify winners and runners-up, and ran a multi-join summary for Maharashtra (48 seats, 1,114 candidates, 57,179,133 total votes)
+
+## 10. Key Queries / Techniques
+- Multi-table `INNER JOIN` / `JOIN` across `constituencywise_results`, `constituencywise_details`, `statewise_results`, `states`, and `partywise_results`
+- Conditional aggregation with `CASE WHEN` and `SUM()` for alliance seat counts and state-wise alliance matrices
+- Schema updates with `ALTER TABLE ... ADD` and `UPDATE` for `party_alliance` grouping
+- CTE + `ROW_NUMBER()` window function to rank candidates within each constituency for winner vs. runner-up extraction
+- `TOP 10` filtering and `GROUP BY` / `ORDER BY` aggregations for candidate and state summaries
+
+## 11.Key Insights
 
 ### 1. Overall Election
 
@@ -463,27 +188,11 @@ The Top-10 EVM analysis identifies **RAKIBUL HUSSAIN** as having the highest EVM
 
 The Maharashtra analysis covers **48 seats and 1,114 candidates**, with more than **57 million total votes** recorded across EVM and postal voting.
 
-## Conclusion
+## 12.Dashboard
+No standalone BI dashboard file (such as Power BI or Tableau) was included in this SQL-focused repository; outputs are structured via SQL result sets and documented query tables.
 
-This project demonstrates how SQL can be used to perform an end-to-end analysis of election data across multiple relational datasets.
-
-The project particularly demonstrates practical skills in:
-
-- Relational data understanding
-- Joining multiple tables
-- Aggregation and grouping
-- Conditional aggregation
-- `CASE WHEN`
-- Data classification
-- Filtering
-- Ranking
-- Window-function based analysis
-- Candidate-level analysis
-- State-level analysis
-- Party and alliance performance analysis
-- Translating analytical questions into SQL queries
-
-The project provides a strong example of using **SQL for real-world public-sector/election data analysis**, moving from raw CSV datasets to structured analytical insights.
-
-### Author
-Swasti
+## 13.Analysis based Recommendations
+- **Target High-Swing / Competitive Constituencies:** Pair winner vs. runner-up margin analysis with vote-channel splits (EVM vs. postal ballots) to prioritize voter outreach and campaign resources in closely contested seats i.e where win margin is small.
+- **Segment State-Level Strategy by Alliance Share:** Use state-wise alliance seat breakdowns (`NDA` vs. `I.N.D.I.A` vs. `OTHER`) to tailor state-specific coalition and candidate strategies rather than relying one national approach
+- **Audit Postal vs. EVM Turnout Gaps:** Track postal vote share alongside EVM totals across constituencies to identify administrative or demographic differences in ballot turnout
+- **Watch top vote-getting candidates and major party strongholds to see where support is concentrated
