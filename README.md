@@ -192,7 +192,7 @@ The Maharashtra analysis covers **48 seats and 1,114 candidates**, with more tha
 No standalone BI dashboard file (such as Power BI or Tableau) was included in this SQL-focused repository; outputs are structured via SQL result sets and documented query tables.
 
 ## 13.Analysis based Recommendations
-- **Target High-Swing / Competitive Constituencies:** Pair winner vs. runner-up margin analysis with vote-channel splits (EVM vs. postal ballots) to prioritize voter outreach and campaign resources in closely contested seats i.e where win margin is small.
-- **Segment State-Level Strategy by Alliance Share:** Use state-wise alliance seat breakdowns (`NDA` vs. `I.N.D.I.A` vs. `OTHER`) to tailor state-specific coalition and candidate strategies rather than relying one national approach
-- **Audit Postal vs. EVM Turnout Gaps:** Track postal vote share alongside EVM totals across constituencies to identify administrative or demographic differences in ballot turnout
-- **Watch top vote-getting candidates and major party strongholds to see where support is concentrated
+- Pair winner vs. runner-up margin analysis with vote-channel splits (EVM vs. postal ballots) to prioritize voter outreach and campaign resources in closely   contested seats i.e where win margin is small.
+- Use state-wise alliance seat breakdowns (`NDA` vs. `I.N.D.I.A` vs. `OTHER`) to tailor state-specific coalition and candidate strategies rather than relying one    national approach
+- Track postal vote share alongside EVM totals across constituencies to identify administrative or demographic differences in ballot turnout
+- Watch top vote-getting candidates and major party strongholds to see where support is concentrated
